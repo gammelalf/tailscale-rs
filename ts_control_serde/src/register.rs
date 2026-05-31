@@ -14,10 +14,11 @@ use crate::{
 /// In the Go codebase, this struct is named `RegisterResponseAuth` and contains another field
 /// named `Oauth2Token`; this field was only used for Tailscale v1.66 and earlier on Android, so
 /// is not present in `tailscale-rs`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct RegisterAuth<'a> {
     /// A Tailscale auth key that can register a node to a specific Tailnet.
+    #[serde(borrow)]
     pub auth_key: &'a str,
 }
 
@@ -32,7 +33,9 @@ impl<'a> From<&'a str> for RegisterAuth<'a> {
 /// Specifies a scheme for signing [`RegisterRequest`]s. It specifies the crypto algorithms to use,
 /// the contents of what is signed, and any other relevant details.
 #[repr(isize)]
-#[derive(Clone, Debug, Default, PartialEq, serde_repr::Serialize_repr)]
+#[derive(
+    Clone, Debug, Default, PartialEq, serde_repr::Serialize_repr, serde_repr::Deserialize_repr,
+)]
 pub enum SignatureType {
     /// No signature is present.
     #[default]
@@ -57,7 +60,7 @@ pub enum SignatureType {
     Vec => #[serde(skip_serializing_if = "Vec::is_empty")],
      _ => #[serde(default)],
 )]
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct RegisterRequest<'a> {
     /// This Tailscale node's capabilities when using the Noise transport. When using the original
@@ -135,7 +138,7 @@ pub struct RegisterRequest<'a> {
 
 /// A response from the control plane to a Tailscale node, with the result of a previously-sent
 /// [`RegisterRequest`].
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct RegisterResponse<'a> {
     /// The Tailscale user that this node was registered with. A single user may be associated with

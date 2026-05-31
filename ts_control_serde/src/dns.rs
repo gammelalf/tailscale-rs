@@ -4,7 +4,7 @@ use core::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use serde::{Deserializer, Serializer};
 
 /// DNS configuration.
-#[derive(serde::Deserialize, Debug, Clone, Default)]
+#[derive(serde::Deserialize, serde::Serialize, Debug, Clone, Default)]
 #[serde(default, rename_all = "PascalCase")]
 pub struct Config<'a> {
     /// DNS resolvers to use, in order of preference.
@@ -198,6 +198,35 @@ pub enum Record<'a> {
         /// The IP address in string form.
         value: &'a str,
     },
+}
+
+impl serde::Serialize for Record<'_> {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        use serde::ser::SerializeStruct;
+
+        let mut state = serializer.serialize_struct("Record", 3)?;
+        match self {
+            Record::A { name, value } => {
+                state.serialize_field("Name", name)?;
+                state.serialize_field("Value", &value.to_string())?;
+                state.serialize_field("Type", "A")?;
+            }
+            Record::AAAA { name, value } => {
+                state.serialize_field("Name", name)?;
+                state.serialize_field("Value", &value.to_string())?;
+                state.serialize_field("Type", "AAAA")?;
+            }
+            Record::Other { name, ty, value } => {
+                state.serialize_field("Name", name)?;
+                state.serialize_field("Value", value)?;
+                state.serialize_field("Type", ty)?;
+            }
+        }
+        state.end()
+    }
 }
 
 impl<'a, 'de: 'a> serde::Deserialize<'de> for Record<'a> {

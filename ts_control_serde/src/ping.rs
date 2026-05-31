@@ -4,10 +4,13 @@ use core::{fmt, net::IpAddr};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-use crate::util::{deserialize_base64_string, deserialize_string_list, deserialize_string_option};
+use crate::util::{
+    deserialize_base64_string, deserialize_string_list, deserialize_string_option,
+    serialize_base64_string, serialize_string_list, serialize_string_option,
+};
 
 /// Represents the kind of ping to perform.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub enum PingType {
     /// Control-to-Node (C2N). Special type of ping sent from the control plane to the local node.
     #[serde(rename = "c2n")]
@@ -28,6 +31,18 @@ pub enum PingType {
     PeerApi,
 }
 
+impl fmt::Display for PingType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            PingType::C2N => "c2n",
+            PingType::Disco => "disco",
+            PingType::Tsmp => "TSMP",
+            PingType::Icmp => "ICMP",
+            PingType::PeerApi => "peerapi",
+        })
+    }
+}
+
 /// Request from the control plane to the local node to probe something.
 ///
 /// A [`PingRequest`] with empty [`PingRequest::ip`] and [`PingRequest::types`] fields is a request
@@ -37,7 +52,7 @@ pub enum PingType {
 /// A [`PingRequest`] with populated [`PingRequest::ip`] and [`PingRequest::types`] fields will
 /// send a ping to the IP and send a `POST` request containing a [`PingResponse`] to the URL
 /// containing results.
-#[derive(Clone, PartialEq, Eq, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct PingRequest {
     /// The URL to reply to the [`PingRequest`] to.
@@ -67,16 +82,28 @@ pub struct PingRequest {
     /// response sent in a `POST` to `url`. For c2n, the value of the `url_is_noise` field should
     /// be ignored and only the Noise transport (back to the control plane) should be used, as if
     /// `url_is_noise` were set to `true`.
-    #[serde(deserialize_with = "deserialize_string_list")]
+    #[serde(
+        deserialize_with = "deserialize_string_list",
+        serialize_with = "serialize_string_list"
+    )]
     pub types: Vec<PingType>,
     /// The ping target IP, if required by the [`PingType`(s)][PingType] given in [`PingRequest::types`].
-    #[serde(rename = "IP", deserialize_with = "deserialize_string_option", default)]
+    #[serde(
+        rename = "IP",
+        deserialize_with = "deserialize_string_option",
+        serialize_with = "serialize_string_option",
+        default
+    )]
     pub ip: Option<IpAddr>,
     /// The ping payload.
     ///
     /// Only used for c2n requests, in which case it's an HTTP/1.0 or HTTP/1.1-formatted HTTP
     /// request.
-    #[serde(deserialize_with = "deserialize_base64_string", default)]
+    #[serde(
+        deserialize_with = "deserialize_base64_string",
+        serialize_with = "serialize_base64_string",
+        default
+    )]
     pub payload: Option<String>,
 }
 
@@ -94,7 +121,7 @@ impl fmt::Debug for PingRequest {
 }
 
 /// Response to a [`PingRequest`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 #[allow(dead_code)]
 pub struct PingResponse;

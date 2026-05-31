@@ -1,10 +1,11 @@
 //! Serde helpers for control types.
 
-use alloc::{string::ToString, vec::Vec};
+use alloc::{string::{String, ToString}, vec::Vec};
+use core::fmt::Write;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::{
-    Deserialize, Deserializer,
+    Deserialize, Deserializer, Serializer,
     de::{
         DeserializeOwned,
         value::{BytesDeserializer, SeqDeserializer, StrDeserializer},
@@ -58,6 +59,62 @@ where
     }
 }
 
+/// Serialize a `Vec<T>` as a comma-delimited string field. Inverse of
+/// [`deserialize_string_list`].
+pub fn serialize_string_list<S, T>(value: &[T], serializer: S) -> Result<S::Ok, S::Error>
+where
+    S: Serializer,
+    T: core::fmt::Display,
+{
+    let mut out = String::new();
+    for (i, v) in value.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        write!(&mut out, "{v}").map_err(serde::ser::Error::custom)?;
+    }
+    serializer.serialize_str(&out)
+}
+
+/// Serialize an `Option<T>` as a string field by writing `None` as the empty string. Inverse
+/// of [`deserialize_string_option`].
+pub fn serialize_string_option<S, T>(
+    value: &Option<T>,
+    serializer: S,
+) -> Result<S::Ok, S::Error>
+where
+    S: Serializer,
+    T: core::fmt::Display,
+{
+    match value {
+        Some(v) => {
+            let mut out = String::new();
+            write!(&mut out, "{v}").map_err(serde::ser::Error::custom)?;
+            serializer.serialize_str(&out)
+        }
+        None => serializer.serialize_str(""),
+    }
+}
+
+/// Serialize an `Option<T>` to a base64-encoded string field. `None` is written as the
+/// empty string. Inverse of [`deserialize_base64_string`].
+pub fn serialize_base64_string<S, T>(
+    value: &Option<T>,
+    serializer: S,
+) -> Result<S::Ok, S::Error>
+where
+    S: Serializer,
+    T: AsRef<[u8]>,
+{
+    match value {
+        Some(v) => {
+            let s = STANDARD.encode(v.as_ref());
+            serializer.serialize_str(&s)
+        }
+        None => serializer.serialize_str(""),
+    }
+}
+
 /// Produce a deserializer for an optional value of type `$value`. The deserializer for the
 /// `$repr` type is run first, then the `$filter_map` fn is used to produce an optional
 /// value for the inner `$value` type.
@@ -108,6 +165,34 @@ crate::mk_option_deserializer!(
     /// [`DerpRegionId`][crate::DerpRegionId]. Zero values are treated as `None`.
     pub derp_region_id, u32, crate::DerpRegionId, |id| {
     core::num::NonZeroU32::new(id).map(crate::DerpRegionId::from)
+});
+
+/// Sibling of [`mk_option_deserializer!`]: produce a function suitable for use as
+/// `serialize_with`, that maps an `Option<$value>` to the underlying `$repr` via
+/// `$to_repr`, then serializes the resulting `$repr` value.
+#[macro_export]
+macro_rules! mk_option_serializer {
+    ($(#[$meta:meta])* $vis:vis $name:ident, $repr:ty, $value:ty, $to_repr:expr) => {
+        $(#[$meta])*
+        $vis fn $name<S>(
+            value: &::core::option::Option<$value>,
+            serializer: S,
+        ) -> ::core::result::Result<S::Ok, S::Error>
+        where
+            S: ::serde::Serializer,
+        {
+            use ::serde::Serialize;
+            let v: $repr = $to_repr(value);
+            v.serialize(serializer)
+        }
+    }
+}
+
+crate::mk_option_serializer!(
+    /// Serialize an optional [`DerpRegionId`][crate::DerpRegionId] as `u32`; `None`
+    /// becomes `0`. Inverse of [`derp_region_id`].
+    pub derp_region_id_ser, u32, crate::DerpRegionId, |id: &Option<crate::DerpRegionId>| {
+    id.map(u32::from).unwrap_or(0)
 });
 
 /// Report whether the value is the default for its type.

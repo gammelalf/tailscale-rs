@@ -1,6 +1,6 @@
 use core::time::Duration;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Deprecated. A miscellaneous set of declarative debug config changes and imperative debug
 /// commands sent from the control server to a Tailscale node. They've since been mostly
@@ -8,7 +8,7 @@ use serde::Deserialize;
 /// the declarative things and control-to-node (c2n) requests for the imperative things.
 /// Not much remains here; don't add more.
 #[serde_with::serde_as]
-#[derive(Default, Debug, Clone, Deserialize)]
+#[derive(Default, Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "PascalCase", default)]
 pub struct Debug {
     /// Requests that this Tailscale node sleep for the provided number of seconds.

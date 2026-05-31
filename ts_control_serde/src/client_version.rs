@@ -1,11 +1,11 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use url::Url;
 
 /// Information about the latest Tailscale version that's available for this node's platform and
 /// packaging type, including whether this node is already running it.
 ///
 /// This type does not include a URL to download the latest version, as that varies by platform.
-#[derive(Default, Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Default, Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "PascalCase", default)]
 pub struct ClientVersion<'a> {
     /// If `true`, this Tailscale node is running the latest available version for this platform

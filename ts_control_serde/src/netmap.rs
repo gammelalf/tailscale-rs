@@ -2,7 +2,7 @@ use alloc::{collections::BTreeMap, vec::Vec};
 use core::net::SocketAddr;
 
 use chrono::{DateTime, Utc};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use ts_capabilityversion::CapabilityVersion;
 use ts_keys::{DiscoPublicKey, NodePublicKey};
 
@@ -246,7 +246,7 @@ mod endpoint_serde {
 /// relevant fields. For background, see the [doc comment for `MapResponse`] in the Go client.
 ///
 /// [doc comment for MapResponse]: <https://github.com/tailscale/tailscale/blob/e2233b794247bf20d022d0ebefa99ad39bbad591/tailcfg/tailcfg.go#L1927-L1936>
-#[derive(Default, Debug, Clone, Deserialize)]
+#[derive(Default, Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "PascalCase", default)]
 pub struct MapResponse<'a> {
     /// Optionally specifies a unique opaque handle for this stateful [`MapResponse`] session.
@@ -460,7 +460,7 @@ pub struct MapResponse<'a> {
 }
 
 /// An update to a node.
-#[derive(Default, Debug, Clone, serde::Deserialize)]
+#[derive(Default, Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "PascalCase", default)]
 pub struct PeerChange<'a> {
     /// The ID of the node being mutated.
@@ -472,7 +472,8 @@ pub struct PeerChange<'a> {
     /// If present, the node's home derp region is updated to the new value.
     #[serde(
         rename = "DERPRegion",
-        deserialize_with = "crate::util::derp_region_id"
+        deserialize_with = "crate::util::derp_region_id",
+        serialize_with = "crate::util::derp_region_id_ser"
     )]
     pub derp_region: Option<DerpRegionId>,
 

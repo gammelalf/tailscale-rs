@@ -1,13 +1,13 @@
 use alloc::vec::Vec;
 use core::{net::IpAddr, time::Duration};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Instructions from the control server to a Tailscale node on how to connect to the control
 /// server. Used to maintain connection if the node's network state changes after the initial
 /// connection, or if the control server pushes other changes to the node (such as DNS config
 /// updates) that break connectivity.
-#[derive(Default, Debug, Clone, Deserialize)]
+#[derive(Default, Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "PascalCase", default)]
 pub struct ControlDialPlan<'a> {
     /// The list of candidate IP addresses this Tailscale node should use to reach the control
@@ -19,7 +19,7 @@ pub struct ControlDialPlan<'a> {
 
 /// Represents a single candidate IP address to attempt a connection to the control server.
 #[serde_with::serde_as]
-#[derive(Default, Debug, Clone, Deserialize)]
+#[derive(Default, Debug, Clone, Deserialize, Serialize)]
 #[serde(rename = "ControlIPCandidate", rename_all = "PascalCase", default)]
 pub struct ControlIpCandidate<'a> {
     /// If populated, the IP address of the control server to attempt a connection to.

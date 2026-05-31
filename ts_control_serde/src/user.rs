@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use url::Url;
 
 /// A unique integer ID for a [`Login`]. This is not used by Tailscale node software, but is used
@@ -11,7 +11,7 @@ pub type UserId = i64;
 
 /// Represents a [`User`] from a specific identity provider (IdP), not associated with any
 /// particular Tailnet.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct Login<'a> {
     /// The unique integer ID of this login. Unused on the Tailscale node-side, but used by the
@@ -34,6 +34,7 @@ pub struct Login<'a> {
     #[serde(
         rename = "ProfilePicURL",
         deserialize_with = "crate::util::deserialize_string_option",
+        serialize_with = "crate::util::serialize_string_option",
         default
     )]
     pub profile_pic_url: Option<Url>,
@@ -46,7 +47,7 @@ pub struct Login<'a> {
 ///
 /// Some fields are inherited from the [`Login`]s and can be overridden, such as
 /// [`User::display_name`] and [`User::profile_pic_url`].
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct User<'a> {
     /// The unique integer ID of this Tailscale user.
@@ -61,6 +62,7 @@ pub struct User<'a> {
     #[serde(
         rename = "ProfilePicURL",
         deserialize_with = "crate::util::deserialize_string_option",
+        serialize_with = "crate::util::serialize_string_option",
         default
     )]
     pub profile_pic_url: Option<Url>,
@@ -72,7 +74,7 @@ pub struct User<'a> {
 /// Display-friendly data for a [`User`]. Includes the [`Login::login_name`] for display purposes.
 /// but *not* the [`Login::provider`]. Also includes derived data from one of the [`Login`]s
 /// associated with a [`User`].
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct UserProfile<'a> {
     /// The unique integer ID of this Tailscale user this [`UserProfile`] is associated with.
@@ -90,6 +92,7 @@ pub struct UserProfile<'a> {
     #[serde(
         rename = "ProfilePicURL",
         deserialize_with = "crate::util::deserialize_string_option",
+        serialize_with = "crate::util::serialize_string_option",
         default
     )]
     pub profile_pic_url: Option<Url>,

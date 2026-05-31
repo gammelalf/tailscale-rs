@@ -1,8 +1,8 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Encodes the control plane's view of Tailnet Key Authority (TKA) state. Transmitted as part of
 /// a [`MapResponse`][crate::MapResponse] to a Tailscale node.
-#[derive(Default, Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Default, Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "PascalCase", default)]
 pub struct TkaInfo<'a> {
     /// Describes the hash of the latest Authority Update Message (AUM) applied to the authority.
